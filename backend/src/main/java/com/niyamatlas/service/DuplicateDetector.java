@@ -10,6 +10,10 @@ import java.util.Set;
 /**
  * Finds likely duplicate incidents using Jaccard similarity on word sets:
  * similarity = shared words / all distinct words across both texts.
+ *
+ * Two scores are computed and the higher one wins: titles only, and title plus description.
+ * Titles alone catch the same problem described at different lengths; the full text catches
+ * reports whose titles are worded differently.
  */
 @Component
 public class DuplicateDetector {
@@ -22,20 +26,23 @@ public class DuplicateDetector {
             "its", "it's", "they", "them", "there", "been", "being", "get", "gets", "getting", "since",
             "please", "issue", "problem", "again", "still", "also", "any", "all");
 
-    public record Candidate(Long id, String text) {
+    public record Candidate(Long id, String title, String description) {
     }
 
     public record Match(Long id, double similarity) {
     }
 
-    public Optional<Match> findBest(String text, List<Candidate> candidates) {
-        Set<String> words = tokens(text);
-        if (words.isEmpty()) {
+    public Optional<Match> findBest(String title, String description, List<Candidate> candidates) {
+        Set<String> newTitle = tokens(title);
+        Set<String> newAll = tokens(title + " " + description);
+        if (newAll.isEmpty()) {
             return Optional.empty();
         }
         Match best = null;
         for (Candidate c : candidates) {
-            double score = jaccard(words, tokens(c.text()));
+            double titleScore = jaccard(newTitle, tokens(c.title()));
+            double textScore = jaccard(newAll, tokens(c.title() + " " + c.description()));
+            double score = Math.max(titleScore, textScore);
             if (score >= THRESHOLD && (best == null || score > best.similarity())) {
                 best = new Match(c.id(), score);
             }

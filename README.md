@@ -8,39 +8,7 @@ An incident management system for IT and support teams. People report problems, 
 
 - **Report an incident** with a title, category, impact and urgency. Priority (Low, Medium, High, Critical) is calculated automatically.
 - **SLA tracking.** Each priority has a first-response and a resolution deadline. A background job flags overdue incidents every minute.
-- **Duplicate detection.** New reports are compared with open incidents, and likely repeats are flagged with the original's ID.
-- **Assign and resolve.** Admins assign anyone; agents can take incidents themselves. Resolving records the fix and the root cause.
-- **Comments and history.** Every change is logged with who did it and when.
-- **Work queue and dashboard.** The most urgent open incidents come first. Charts show status, priority, agent workload, SLA compliance and a 7-day trend.
-- **Knowledge base** of how-to articles that agents can add and everyone can search.
-- **Roles:** Employee (sees only their own incidents), Agent, Admin (also manages people).
-
-## Tech stack
-
-| Part | Technology |
-| --- | --- |
-| Language | Java 21 |
-| Backend | Spring Boot 3.2 (Spring Web, Spring Data JPA, Spring Security, Bean Validation) |
-| Auth | JWT with BCrypt password hashing and role-based access |
-| Database | MySQL |
-| Cache and security store | Redis |
-| Frontend | HTML5, CSS3 and plain JavaScript (no framework, no build step) |
-| Version control | Git and GitHub |
-
-## How the pieces work
-
-**Priority engine.** `score = impact (1-3) x urgency (1-3)`, plus 2 if the text mentions a high-risk word such as outage, breach, payment or production. 9 or more is Critical, 6 or more High, 3 or more Medium, otherwise Low.
-
-**SLA deadlines**
-
-| Priority | First response | Resolution |
-| --- | --- | --- |
-| Critical | 1 hour | 4 hours |
-| High | 2 hours | 8 hours |
-| Medium | 4 hours | 24 hours |
-| Low | 8 hours | 48 hours |
-
-**Duplicate detection.** Each text becomes a set of meaningful words. Similarity is Jaccard: shared words divided by all distinct words. A score of 0.4 or more against any open incident marks the new one as a likely duplicate.
+- **Duplicate detection.** Each text becomes a set of meaningful words. Similarity is Jaccard: shared words divided by all distinct words. Two scores are computed (titles only, and title plus description) and the higher one is used, so a short report still matches a long one about the same problem. A score of 0.4 or more against any open incident marks the new one as a likely duplicate.
 
 **Work queue.** A `PriorityQueue` (binary heap) orders open incidents by priority, then by earliest deadline, and always returns the most urgent one first.
 
@@ -51,6 +19,12 @@ An incident management system for IT and support teams. People report problems, 
 | Dashboard and knowledge-base cache | Heavy queries run once, then repeat loads come from memory for up to 60 seconds. The cache is cleared when incidents change. |
 | Logout (token blacklist) | A signed-out token is stored until it would have expired, so it can't be reused. |
 | Login rate limiting | 5 wrong passwords block that email for 15 minutes. |
+
+**If Redis is unavailable.** Redis is an optimisation, not a single point of failure. If it can't be reached (or a free plan's limit is used up), the dashboard and knowledge base are read from MySQL instead, and the sign-out blacklist and login throttle are skipped until it returns. Redis calls time out after 2 seconds, so requests never hang.
+
+**Demo mode.** The sign-in page has an "Explore the demo" button. It runs the whole interface in the browser against sample data that follows the same priority, SLA, duplicate and permission rules as the backend, with a switcher to view it as an admin, agent or employee. It needs no server, so it works even while a free-tier backend is asleep.
+
+**Sleeping free hosting.** Free backends sleep when idle and take up to a minute to wake. The frontend pings the health endpoint as soon as the page opens, shows a "server is waking up" notice, and retries reads and sign-in until the server answers.
 
 **Performance choices.** Indexes on status, priority, assignee and created date. Pagination on the incident list. Reporter and assignee are loaded in the same query as the incident to avoid one query per row. Connection pooling comes from Spring Boot (HikariCP).
 

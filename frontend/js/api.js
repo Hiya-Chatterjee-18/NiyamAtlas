@@ -1,7 +1,13 @@
 /* Thin wrapper around fetch for the NiyamAtlas API. */
 (function () {
-  const base = ((window.NIYAM_CONFIG && window.NIYAM_CONFIG.API_BASE_URL) || "http://localhost:8080/api").replace(/\/+$/, "");
+  const config = window.NIYAM_CONFIG || {};
+  const base = (config.API_BASE_URL || "http://localhost:8080/api").replace(/\/+$/, "");
   const TOKEN_KEY = "niyamatlas.token";
+
+  // Free hosting puts the server to sleep when idle. Waking it takes up to about a minute,
+  // so connection failures are retried for roughly that long before giving up.
+  const RETRY_DELAYS_MS = config.RETRY_DELAYS_MS || [2000, 3000, 5000, 5000, 8000, 8000, 10000, 10000];
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   const Session = {
     get token() { return sessionStorage.getItem(TOKEN_KEY); },
@@ -11,6 +17,31 @@
 
   class ApiError extends Error {
     constructor(message, status) { super(message); this.status = status; }
+  }
+
+  // Only requests that are safe to repeat are retried: reads, sign-in and registration.
+  function isRetryable(method, path) {
+    return method === "GET" || path === "/auth/login" || path === "/auth/register";
+  }
+
+  /** Returns the fetch Response, or null if the server could not be reached at all. */
+  async function send(url, options, retry) {
+    let attempt = 0;
+    let announced = false;
+    for (;;) {
+      let response = null;
+      try { response = await fetch(url, options); } catch (e) { response = null; }
+      const down = response === null || response.status === 502 || response.status === 503 || response.status === 504;
+      if (!down || !retry || attempt >= RETRY_DELAYS_MS.length) {
+        if (announced) window.dispatchEvent(new Event("niyam:awake"));
+        return response;
+      }
+      if (!announced) {
+        announced = true;
+        window.dispatchEvent(new Event("niyam:waking"));
+      }
+      await sleep(RETRY_DELAYS_MS[attempt++]);
+    }
   }
 
   async function request(path, { method = "GET", body, params } = {}) {
@@ -27,10 +58,9 @@
     if (body !== undefined) headers["Content-Type"] = "application/json";
     if (Session.token) headers["Authorization"] = "Bearer " + Session.token;
 
-    let response;
-    try {
-      response = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-    } catch (e) {
+    const options = { method, headers, body: body === undefined ? undefined : JSON.stringify(body) };
+    const response = await send(url, options, isRetryable(method, path));
+    if (response === null) {
       throw new ApiError("Can't reach the server. Check your connection and the API address in js/config.js.", 0);
     }
 
@@ -52,6 +82,9 @@
 
   window.Session = Session;
   window.api = {
+    /** Pings the public health endpoint so a sleeping server starts waking up while the visitor types. */
+    warmUp: () => { try { fetch(base + "/health").catch(() => {}); } catch (e) { /* ignore */ } },
+
     login: (email, password) => request("/auth/login", { method: "POST", body: { email, password } }),
     register: (payload) => request("/auth/register", { method: "POST", body: payload }),
     logout: () => request("/auth/logout", { method: "POST" }),

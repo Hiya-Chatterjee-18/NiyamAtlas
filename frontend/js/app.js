@@ -120,6 +120,9 @@
   }
 
   function leave(message) {
+    if (window.DemoMode && DemoMode.active) DemoMode.stop();
+    $("#demo-banner").hidden = true;
+    document.body.classList.remove("has-banner");
     state.user = null;
     state.agents = [];
     state.page = 0;
@@ -541,8 +544,34 @@
     } catch (ex) { toast(ex.message, true); }
   });
 
+  // ------------------------------------------------------------ demo mode
+  function showDemoRole(role) {
+    $$("[data-demo-role]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.demoRole === role ? "true" : "false"));
+  }
+
+  $("#demo-btn").addEventListener("click", () => {
+    const user = DemoMode.start("ADMIN");
+    $("#demo-banner").hidden = false;
+    document.body.classList.add("has-banner");
+    document.documentElement.style.setProperty("--banner-h", $("#demo-banner").offsetHeight + "px");
+    showDemoRole("ADMIN");
+    enter(user);
+  });
+
+  $$("[data-demo-role]").forEach((btn) => btn.addEventListener("click", () => {
+    showDemoRole(btn.dataset.demoRole);
+    enter(DemoMode.switchRole(btn.dataset.demoRole));
+  }));
+
+  $("#demo-exit").addEventListener("click", () => { Session.clear(); leave(); });
+
+  // ------------------------------------------------------------ slow-start (sleeping server) notice
+  window.addEventListener("niyam:waking", () => { $("#wake-banner").hidden = false; });
+  window.addEventListener("niyam:awake", () => { $("#wake-banner").hidden = true; });
+
   // ------------------------------------------------------------ start
   (async function init() {
+    if (api.warmUp) api.warmUp();
     if (!Session.token) return;
     try { enter(await api.me()); } catch (ex) { Session.clear(); }
   })();

@@ -136,9 +136,9 @@ public class IncidentService {
 
         List<DuplicateDetector.Candidate> candidates = incidents
                 .findTop200ByStatusInOrderByCreatedAtDesc(ACTIVE).stream()
-                .map(c -> new DuplicateDetector.Candidate(c.getId(), c.getTitle() + " " + c.getDescription()))
+                .map(c -> new DuplicateDetector.Candidate(c.getId(), c.getTitle(), c.getDescription()))
                 .collect(Collectors.toList());
-        var duplicate = duplicateDetector.findBest(text, candidates);
+        var duplicate = duplicateDetector.findBest(req.title(), req.description(), candidates);
         duplicate.ifPresent(m -> incident.setDuplicateOfId(m.id()));
 
         Incident saved = incidents.save(incident);
