@@ -1,145 +1,90 @@
-# NiyamAtlas
+# 🧭 NiyamAtlas: Smart Incident Management & SLA Intelligence Platform
 
-**A smart incident management platform for tracking ownership, priority and service-level deadlines.**
+![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2-brightgreen?logo=springboot)
+![MySQL](https://img.shields.io/badge/MySQL-8.4-blue?logo=mysql)
+![Redis](https://img.shields.io/badge/Redis-7-red?logo=redis)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker)
+![Frontend](https://img.shields.io/badge/Frontend-Vercel-black?logo=vercel)
 
-NiyamAtlas helps IT and support teams record incidents, prioritize work, assign responsibility and monitor resolution progress from one place.
+**NiyamAtlas** is a Smart Incident Management and Analytics Platform designed to help IT and support teams report, prioritize, assign and resolve incidents efficiently. It combines automated rule-based prioritization, SLA monitoring, duplicate detection and role-based access control to improve incident visibility and accountability.
 
-<p align="left">
-  <a href="https://niyamatlas-frontend.vercel.app/">Live Frontend</a> ·
-  <a href="https://github.com/Hiya-Chatterjee-18/NiyamAtlas">GitHub Repository</a>
-</p>
+*Niyam means rule or order, while Atlas represents a map — every incident has an owner, a priority and a deadline.*
 
-## Key Features
-
-- **Incident lifecycle:** report, assign, update, comment on and resolve incidents.
-- **Automatic prioritization:** calculate Low, Medium, High or Critical priority from impact, urgency and high-risk keywords.
-- **SLA monitoring:** set response and resolution deadlines and flag overdue incidents.
-- **Duplicate detection:** identify potentially related open incidents using Jaccard similarity.
-- **Role-based access:** separate Employee, Agent and Admin permissions.
-- **Analytics dashboard:** view incident status, priority, SLA compliance, agent workload and recent trends.
-- **Knowledge base:** search support articles and let Agents or Admins add new articles.
-
-## Technology Stack
-
-| Area | Technologies |
-|---|---|
-| Language | Java 21 |
-| Backend | Spring Boot 3, Spring Web, Spring Security |
-| Authentication | JWT, BCrypt, role-based authorization |
-| Database | MySQL 8.4, Spring Data JPA, Hibernate |
-| Cache | Redis 7 |
-| Frontend | HTML5, CSS3, JavaScript |
-| Tooling | Maven, Docker Compose, GitHub Actions |
-
-## Architecture
-
-```text
-Browser (HTML / CSS / JavaScript)
-              │ HTTP + JSON
-              ▼
-       Spring Boot REST API
-              │
-       ┌──────┴──────┐
-       ▼             ▼
-  MySQL / JPA      Redis
-       │             │
-       └──────┬──────┘
-              ▼
- Incident, SLA, Security
- and Analytics Services
-```
-
-The backend is organized into controllers, services, repositories, DTOs, entities and security components. Redis is used for analytics and knowledge-base caching, login-failure counters and revoked-token tracking.
-
-## Local Setup
-
-### Requirements
-
-- Java 21
-- Maven
-- Docker with Docker Compose
-- Python 3 (to serve the static frontend)
-
-### 1. Start MySQL and Redis
-
-```bash
-git clone https://github.com/Hiya-Chatterjee-18/NiyamAtlas.git
-cd NiyamAtlas
-docker compose up -d
-```
-
-The local Compose setup exposes MySQL on port `3307` and Redis on port `6379`.
-
-### 2. Configure and run the backend
-
-Spring Boot reads environment variables from the process; it does not load `.env.example` automatically. Set the required values in your terminal or IDE run configuration.
-
-**Windows PowerShell:**
-
-```powershell
-$env:JWT_SECRET = "replace-with-a-random-secret-at-least-32-characters"
-$env:DB_HOST = "localhost"
-$env:DB_PORT = "3307"
-$env:DB_NAME = "niyamatlas"
-$env:DB_USER = "root"
-$env:DB_PASSWORD = "niyam"
-$env:REDIS_HOST = "localhost"
-$env:REDIS_PORT = "6379"
-$env:REDIS_SSL = "false"
-$env:CORS_ALLOWED_ORIGINS = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5500,http://127.0.0.1:5500"
-```
-
-Then run:
-
-```powershell
-cd backend
-mvn spring-boot:run
-```
-
-The API is available at `http://localhost:8080/api`. Health check: `http://localhost:8080/api/health`.
-
-### 3. Run the frontend
-
-Set `API_BASE_URL` in `frontend/js/config.js` to `http://localhost:8080/api`, then in a second terminal run:
-
-```bash
-cd frontend
-python -m http.server 3000
-```
-
-Open `http://localhost:3000`.
-
-For optional demo users and sample incidents, set `DEMO_PASSWORD` to a value of at least eight characters before starting the backend. The demo accounts are `admin@niyamatlas.dev`, `agent@niyamatlas.dev` and `employee@niyamatlas.dev`; all use the configured demo password. Do not enable demo credentials in a public environment.
-
-## Tests
-
-Run the backend test suite:
-
-```bash
-cd backend
-mvn verify
-```
-
-Current unit tests cover priority calculation, SLA windows and duplicate-detection behavior. GitHub Actions also checks backend verification and frontend JavaScript syntax.
-
-## Deployment
-
-- **Frontend:** [NiyamAtlas on Vercel](https://niyamatlas-frontend.vercel.app/)
-- **Backend:** Railway deployment configured through `frontend/js/config.js` and the backend environment variables.
-- **Deployment instructions:** [`docs/deployment.md`](docs/deployment.md)
-
-## Project Structure
-
-```text
-backend/       Spring Boot application and tests
-frontend/      Static web application
-  css/         Stylesheets
-  js/          UI logic and API client
-docs/          Deployment guide
-docker-compose.yml
-.env.example
-```
+**🌐 Live Frontend:** [NiyamAtlas](https://niyamatlas-frontend.vercel.app/)  
+**💻 Repository:** [GitHub – NiyamAtlas](https://github.com/Hiya-Chatterjee-18/NiyamAtlas)
 
 ---
 
-*Built to make incident ownership, urgency and deadlines easier to manage.*
+## 🌟 Key Features
+
+1. **🚨 Intelligent Incident Prioritization**
+   - Automatically classifies incidents into Low, Medium, High and Critical priorities.
+   - Calculates priority using reported impact, urgency and high-risk keywords.
+   - Uses a rule-based scoring engine to support consistent incident triage.
+
+2. **⏱️ Automated SLA Management & Monitoring**
+   - Assigns first-response and resolution deadlines based on incident priority.
+   - Monitors overdue incidents through a scheduled background task.
+   - Tracks SLA compliance and identifies breached deadlines.
+
+3. **🔍 Duplicate Incident Detection**
+   - Compares newly reported incidents with existing active incidents.
+   - Uses Jaccard similarity to identify potentially duplicated reports.
+   - Links likely duplicates to their original incident for easier investigation.
+
+4. **📋 Priority-Based Agent Work Queue**
+   - Organizes active incidents using Java's `PriorityQueue` data structure.
+   - Prioritizes Critical and High incidents, followed by the earliest resolution deadlines.
+   - Helps agents focus on the most urgent unresolved work.
+
+5. **🔐 Role-Based Authentication & Authorization**
+   - Implements JWT-based authentication and Spring Security.
+   - Supports three user roles: Employee, Agent and Admin.
+   - Uses BCrypt password hashing, token revocation and login-attempt protection.
+   - Enforces role-specific access permissions on backend endpoints.
+
+6. **📊 Analytics & Performance Dashboard**
+   - Displays incident distribution by status and priority.
+   - Tracks SLA compliance, average resolution time and agent workload.
+   - Provides a seven-day incident trend for operational visibility.
+   - Uses Redis caching to improve repeated analytics requests.
+
+7. **📚 Knowledge Base & Incident History**
+   - Provides searchable support articles.
+   - Maintains incident comments and audit history.
+   - Allows agents and administrators to manage knowledge-base content.
+
+---
+
+## 🏗️ System Architecture
+
+```mermaid
+graph TD
+    A[Employee / Agent / Admin] --> B[Frontend: HTML, CSS, JavaScript]
+
+    B -->|HTTP Requests / JSON| C[Spring Boot REST API]
+
+    C --> D[Spring Security + JWT Authentication]
+
+    D --> E[Controller Layer]
+
+    E --> F[Service Layer]
+
+    F --> G[Incident Management]
+    F --> H[Priority Engine]
+    F --> I[Duplicate Detector]
+    F --> J[SLA Monitor]
+    F --> K[Analytics Service]
+
+    G --> L[Spring Data JPA / Hibernate]
+    H --> L
+    I --> L
+    J --> L
+    K --> L
+
+    L --> M[(MySQL Database)]
+
+    F <--> N[(Redis Cache & Security Store)]
+
+    J --> O[Scheduled Background Processing]
