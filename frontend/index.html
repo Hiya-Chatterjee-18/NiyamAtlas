@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NiyamAtlas: incident management</title>
+  <meta name="description" content="Report, prioritize, assign and resolve IT incidents with SLA tracking.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Spectral:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- ===================== Sign in / register ===================== -->
+  <div id="auth-view" class="auth">
+    <section class="auth-hero">
+      <svg class="contours" viewBox="0 0 600 600" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width="1.2">
+          <ellipse cx="300" cy="300" rx="285" ry="205" transform="rotate(-18 300 300)"/>
+          <ellipse cx="300" cy="300" rx="240" ry="168" transform="rotate(-14 300 300)"/>
+          <ellipse cx="305" cy="296" rx="196" ry="134" transform="rotate(-8 300 300)"/>
+          <ellipse cx="312" cy="290" rx="152" ry="102" transform="rotate(-2 300 300)"/>
+          <ellipse cx="318" cy="284" rx="108" ry="70" transform="rotate(6 300 300)"/>
+          <ellipse cx="322" cy="280" rx="66" ry="40" transform="rotate(12 300 300)"/>
+          <ellipse cx="324" cy="278" rx="28" ry="16" transform="rotate(16 300 300)"/>
+        </g>
+      </svg>
+      <div class="auth-hero-text">
+        <p class="brand brand-large">NiyamAtlas</p>
+        <h1>Every incident, mapped to an owner and a deadline.</h1>
+        <p class="lede">Report a problem, see who is handling it, and watch the clock. Priorities are set automatically, repeat reports are flagged, and overdue work is caught before anyone has to ask.</p>
+      </div>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-card">
+        <div class="tabs" role="tablist" aria-label="Account">
+          <button type="button" class="tab is-active" role="tab" aria-selected="true" data-auth-tab="login">Sign in</button>
+          <button type="button" class="tab" role="tab" aria-selected="false" data-auth-tab="register">Create account</button>
+        </div>
+
+        <form id="login-form" class="stack" novalidate>
+          <label>Email
+            <input type="email" name="email" autocomplete="username" required>
+          </label>
+          <label>Password
+            <input type="password" name="password" autocomplete="current-password" required>
+          </label>
+          <p class="form-error" id="login-error" role="alert" hidden></p>
+          <button type="submit" class="btn btn-primary">Sign in</button>
+        </form>
+
+        <form id="register-form" class="stack" novalidate hidden>
+          <label>Full name
+            <input type="text" name="name" autocomplete="name" maxlength="100" required>
+          </label>
+          <label>Work email
+            <input type="email" name="email" autocomplete="username" required>
+          </label>
+          <label>Department <span class="optional">(optional)</span>
+            <input type="text" name="department" maxlength="100">
+          </label>
+          <label>Password
+            <input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+            <span class="hint">At least 8 characters.</span>
+          </label>
+          <p class="form-error" id="register-error" role="alert" hidden></p>
+          <button type="submit" class="btn btn-primary">Create account</button>
+          <p class="hint">The first account created becomes the administrator. Everyone else starts as an employee.</p>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================== Application ===================== -->
+  <div id="app-view" class="shell" hidden>
+    <aside class="rail">
+      <p class="brand">NiyamAtlas</p>
+      <nav id="nav" class="nav" aria-label="Main"></nav>
+      <div class="rail-foot">
+        <p class="who"><strong id="who-name"></strong><span id="who-role"></span></p>
+        <button type="button" class="btn btn-quiet" id="logout-btn">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- Dashboard -->
+      <section id="view-dashboard" class="view" hidden aria-labelledby="h-dashboard">
+        <header class="view-head">
+          <h2 id="h-dashboard">Dashboard</h2>
+          <button type="button" class="btn btn-ghost" data-refresh="dashboard">Refresh</button>
+        </header>
+        <div id="dashboard-body"></div>
+      </section>
+
+      <!-- Incidents -->
+      <section id="view-incidents" class="view" hidden aria-labelledby="h-incidents">
+        <header class="view-head">
+          <h2 id="h-incidents">Incidents</h2>
+          <button type="button" class="btn btn-primary" id="new-incident-btn">Report an incident</button>
+        </header>
+        <form id="filters" class="filters">
+          <label class="grow">Search
+            <input type="search" name="q" placeholder="Title or description">
+          </label>
+          <label>Status
+            <select name="status">
+              <option value="">Any status</option>
+              <option value="OPEN">Open</option>
+              <option value="ASSIGNED">Assigned</option>
+              <option value="IN_PROGRESS">In progress</option>
+              <option value="RESOLVED">Resolved</option>
+              <option value="CLOSED">Closed</option>
+            </select>
+          </label>
+          <label>Priority
+            <select name="priority">
+              <option value="">Any priority</option>
+              <option value="CRITICAL">Critical</option>
+              <option value="HIGH">High</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="LOW">Low</option>
+            </select>
+          </label>
+          <label class="check staff-only" hidden>
+            <input type="checkbox" name="mine"> Assigned to me
+          </label>
+        </form>
+        <div id="incident-list"></div>
+        <div class="pager" id="pager"></div>
+      </section>
+
+      <!-- Knowledge base -->
+      <section id="view-kb" class="view" hidden aria-labelledby="h-kb">
+        <header class="view-head">
+          <h2 id="h-kb">Knowledge base</h2>
+          <button type="button" class="btn btn-primary staff-only" id="new-article-btn" hidden>Add an article</button>
+        </header>
+        <form id="kb-search" class="filters">
+          <label class="grow">Search articles
+            <input type="search" name="q" placeholder="Try &quot;vpn&quot; or &quot;password&quot;">
+          </label>
+        </form>
+        <div id="kb-list"></div>
+      </section>
+
+      <!-- Team -->
+      <section id="view-team" class="view" hidden aria-labelledby="h-team">
+        <header class="view-head">
+          <h2 id="h-team">Team</h2>
+        </header>
+        <p class="lede-small">Change what each person can do. Agents work on incidents; admins also manage people. Changes apply on their next request.</p>
+        <div id="team-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================== Dialogs ===================== -->
+  <dialog id="incident-dialog" aria-labelledby="incident-dialog-title">
+    <div class="dialog-head">
+      <h3 id="incident-dialog-title">Incident</h3>
+      <button type="button" class="btn btn-quiet" data-close aria-label="Close">Close</button>
+    </div>
+    <div id="incident-dialog-body" class="dialog-body"></div>
+  </dialog>
+
+  <dialog id="new-incident-dialog" aria-labelledby="new-incident-title">
+    <div class="dialog-head">
+      <h3 id="new-incident-title">Report an incident</h3>
+      <button type="button" class="btn btn-quiet" data-close aria-label="Close">Close</button>
+    </div>
+    <form id="new-incident-form" class="dialog-body stack">
+      <label>Title
+        <input type="text" name="title" maxlength="200" required placeholder="e.g. Cannot connect to the VPN">
+      </label>
+      <label>Category
+        <select name="category" required>
+          <option>Software</option>
+          <option>Network</option>
+          <option>Hardware</option>
+          <option>Access &amp; accounts</option>
+          <option>Security</option>
+          <option>Database</option>
+          <option>Other</option>
+        </select>
+      </label>
+      <label>What is happening?
+        <textarea name="description" rows="5" maxlength="4000" required placeholder="What you see, when it started, and what you already tried."></textarea>
+      </label>
+      <div class="row">
+        <label class="grow">Impact
+          <select name="impact">
+            <option value="LOW">Low: affects only me</option>
+            <option value="MEDIUM" selected>Medium: affects my team</option>
+            <option value="HIGH">High: affects many people</option>
+          </select>
+        </label>
+        <label class="grow">Urgency
+          <select name="urgency">
+            <option value="LOW">Low: can wait a few days</option>
+            <option value="MEDIUM" selected>Medium: needed today</option>
+            <option value="HIGH">High: blocking work now</option>
+          </select>
+        </label>
+      </div>
+      <p class="hint">Priority is calculated from impact, urgency and the words you use. You don't need to pick it.</p>
+      <p class="form-error" id="new-incident-error" role="alert" hidden></p>
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Report incident</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="article-dialog" aria-labelledby="article-dialog-title">
+    <div class="dialog-head">
+      <h3 id="article-dialog-title">Add an article</h3>
+      <button type="button" class="btn btn-quiet" data-close aria-label="Close">Close</button>
+    </div>
+    <form id="article-form" class="dialog-body stack">
+      <label>Title
+        <input type="text" name="title" maxlength="200" required>
+      </label>
+      <label>Category
+        <input type="text" name="category" maxlength="80" required placeholder="e.g. Network">
+      </label>
+      <label>Steps or explanation
+        <textarea name="content" rows="6" maxlength="4000" required></textarea>
+      </label>
+      <label>Tags <span class="optional">(optional, comma-separated)</span>
+        <input type="text" name="tags" maxlength="300">
+      </label>
+      <p class="form-error" id="article-error" role="alert" hidden></p>
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Publish article</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+# Local development only: starts MySQL and Redis. Run the backend and frontend separately (see README).
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: niyamatlas-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: niyam
+      MYSQL_DATABASE: niyamatlas
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-pniyam"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: niyamatlas-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
