@@ -1,4 +1,4 @@
-# NiyamAtlas
+[# NiyamAtlas
 
 An incident management system for IT and support teams. People report problems, the system sets a priority and a deadline, flags repeat reports, and shows managers where work is stuck.
 
@@ -151,3 +151,4 @@ The frontend is static files, so it can go on Vercel. The backend is a Java serv
 - Passwords are hashed with BCrypt. Tokens are signed JWTs that expire after 8 hours by default.
 - Employees can only read their own incidents; role checks run on the server, not only in the UI.
 - Never commit `.env` or real secrets. Don't set `DEMO_PASSWORD` in production.
+](https://minegraph.streamlit.app/)
